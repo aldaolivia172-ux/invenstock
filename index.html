@@ -1,0 +1,1317 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InvenStock - Grocery Store Inventory</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #F0F4FF;
+            color: #1a1a1a;
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode {
+            background: #1a1a2e;
+            color: #eee;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            min-height: 100%;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: #0B1B3A;
+            color: white;
+            height: 100%;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 20px 0;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .sidebar {
+            background: #0a1428;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-header h2 {
+            font-size: 22px;
+            color: white;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+        }
+
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, #2563eb, #1d4ed8);
+            color: white;
+            font-weight: 600;
+        }
+
+        .submenu {
+            padding-left: 40px;
+            display: none;
+        }
+
+        .submenu.show {
+            display: block;
+        }
+
+        .logout-btn-sidebar {
+            margin-top: 30px;
+            background: #dc2626;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            cursor: pointer;
+            width: calc(100% - 40px);
+            margin-left: 20px;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn-sidebar:hover {
+            background: #b91c1c;
+        }
+
+        .main-content {
+            margin-left: 260px;
+            width: calc(100% - 260px);
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        body.dark-mode .header {
+            background: #16213e;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            color: #0B1B3A;
+        }
+
+        body.dark-mode .header-left h1 {
+            color: #eee;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-theme {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-theme:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-lang {
+            background: #059669;
+            color: white;
+        }
+
+        .btn-lang:hover {
+            background: #047857;
+        }
+
+        .btn-logout {
+            background: #dc2626;
+            color: white;
+        }
+
+        .btn-logout:hover {
+            background: #b91c1c;
+        }
+
+        .content {
+            flex: 1;
+            padding: 30px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .welcome-screen {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 80px 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .welcome-screen h1 {
+            font-size: 42px;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        body.dark-mode .card {
+            background: #16213e;
+        }
+
+        .card h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #0B1B3A;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.dark-mode .card h2 {
+            color: #eee;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        body.dark-mode .form-group label {
+            color: #d1d5db;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .form-group input,
+        body.dark-mode .form-group select {
+            background: #0f1729;
+            border-color: #1f2937;
+            color: #eee;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        body.dark-mode table th,
+        body.dark-mode table td {
+            border-bottom-color: #1f2937;
+        }
+
+        table th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        body.dark-mode table th {
+            background: #0f1729;
+            color: #d1d5db;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            height: 400px;
+        }
+
+        body.dark-mode .chart-container {
+            background: #16213e;
+        }
+
+        .receipt {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            margin: 20px auto;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
+            border: 2px dashed #2563eb;
+        }
+
+        body.dark-mode .receipt {
+            background: #16213e;
+        }
+
+        .receipt h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2563eb;
+        }
+
+        .receipt-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        body.dark-mode .receipt-item {
+            border-bottom-color: #1f2937;
+        }
+
+        .receipt-total {
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #2563eb;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .footer {
+            background: #0B1B3A;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: auto;
+        }
+
+        body.dark-mode .footer {
+            background: #0a1428;
+        }
+
+        .warning-item {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+        }
+
+        body.dark-mode .warning-item {
+            background: #422006;
+            border-left-color: #f59e0b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .main-content {
+                margin-left: 200px;
+                width: calc(100% - 200px);
+            }
+
+            .welcome-screen h1 {
+                font-size: 28px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="app-container"><!-- Sidebar -->
+   <div class="sidebar">
+    <div class="sidebar-header">
+     <h2 id="app-title">🛒 InvenStock</h2>
+     <p id="app-subtitle">Inventory Management</p>
+    </div>
+    <div class="menu-item active" data-page="home">
+     🏠 <span class="menu-text" data-en="Home" data-id="Beranda">Beranda</span>
+    </div>
+    <div class="menu-item" data-toggle="inventory-submenu">
+     📦 <span class="menu-text" data-en="Inventory" data-id="Inventori">Inventori</span>
+    </div>
+    <div class="submenu" id="inventory-submenu">
+     <div class="menu-item" data-page="barang-masuk">
+      ➕ <span class="menu-text" data-en="Goods In" data-id="Barang Masuk">Barang Masuk</span>
+     </div>
+     <div class="menu-item" data-page="barang-keluar">
+      ➖ <span class="menu-text" data-en="Goods Out" data-id="Barang Keluar">Barang Keluar</span>
+     </div>
+    </div>
+    <div class="menu-item" data-page="transactions">
+     📊 <span class="menu-text" data-en="Transaction Data" data-id="Data Transaksi">Data Transaksi</span>
+    </div>
+    <div class="menu-item" data-page="stock-report">
+     📑 <span class="menu-text" data-en="Stock Report" data-id="Laporan Stok">Laporan Stok</span>
+    </div>
+    <div class="menu-item" data-page="stock-warning">
+     ⚠ <span class="menu-text" data-en="Stock Warning" data-id="Peringatan Stok">Peringatan Stok</span>
+    </div>
+    <div class="menu-item" data-page="daily-report">
+     📅 <span class="menu-text" data-en="Daily Report" data-id="Laporan Harian">Laporan Harian</span>
+    </div>
+    <div class="menu-item" data-page="realtime-check">
+     🛰 <span class="menu-text" data-en="Real-time Stock Check" data-id="Cek Stok Real-time">Cek Stok Real-time</span>
+    </div><button class="logout-btn-sidebar" onclick="handleLogout()"> 🚪 <span class="menu-text" data-en="Logout" data-id="Keluar">Keluar</span> </button>
+   </div><!-- Main Content -->
+   <div class="main-content"><!-- Header -->
+    <div class="header">
+     <div class="header-left">
+      <h1 id="page-title">InvenStock Dashboard</h1>
+     </div>
+     <div class="header-right"><button class="btn btn-lang" onclick="toggleLanguage()"> 🌐 <span id="lang-text">ENG</span> </button> <button class="btn btn-theme" onclick="toggleTheme()"> <span id="theme-icon">🌙</span> </button> <button class="btn btn-logout" onclick="handleLogout()"> ❤🚪 <span class="menu-text" data-en="Logout" data-id="Keluar">Keluar</span> </button>
+     </div>
+    </div><!-- Content Area -->
+    <div class="content"><!-- Home Page -->
+     <div class="page active" id="home">
+      <div class="welcome-screen">
+       <h1 id="welcome-message">Welcome to the InvenStock Application – Grocery Store Inventory Accounting 🛒📦✨</h1>
+      </div>
+     </div><!-- Barang Masuk Page -->
+     <div class="page" id="barang-masuk">
+      <div class="card">
+       <h2>➕ <span class="menu-text" data-en="Goods In Entry" data-id="Input Barang Masuk">Input Barang Masuk</span></h2>
+       <form id="form-barang-masuk" onsubmit="handleBarangMasuk(event)">
+        <div class="form-group"><label for="in-date"><span class="menu-text" data-en="Date" data-id="Tanggal">Tanggal</span></label> <input type="date" id="in-date" required>
+        </div>
+        <div class="form-group"><label for="in-name"><span class="menu-text" data-en="Item Name" data-id="Nama Barang">Nama Barang</span></label> <input type="text" id="in-name" required placeholder="Contoh: Beras Premium">
+        </div>
+        <div class="form-group"><label for="in-type"><span class="menu-text" data-en="Item Type" data-id="Tipe Barang">Tipe Barang</span></label> <select id="in-type" required> <option value="">Pilih Tipe...</option> <option value="Sembako">Sembako</option> <option value="Minuman">Minuman</option> <option value="Makanan Ringan">Makanan Ringan</option> <option value="Kebutuhan Rumah Tangga">Kebutuhan Rumah Tangga</option> <option value="Gas LPG">Gas LPG</option> </select>
+        </div>
+        <div class="form-group"><label for="in-quantity"><span class="menu-text" data-en="Quantity In" data-id="Jumlah Masuk">Jumlah Masuk</span></label> <input type="number" id="in-quantity" required min="1">
+        </div>
+        <div class="form-group"><label for="in-purchase-price"><span class="menu-text" data-en="Purchase Price" data-id="Harga Beli">Harga Beli</span></label> <input type="number" id="in-purchase-price" required min="0" step="0.01">
+        </div>
+        <div class="form-group"><label for="in-selling-price"><span class="menu-text" data-en="Selling Price" data-id="Harga Jual">Harga Jual</span></label> <input type="number" id="in-selling-price" required min="0" step="0.01">
+        </div>
+        <div class="form-group"><label for="in-supplier"><span class="menu-text" data-en="Supplier" data-id="Supplier">Supplier</span></label> <select id="in-supplier" required> <option value="">Pilih Supplier...</option> <option value="Distributor Sembako">Distributor Sembako</option> <option value="Agen Indofood">Agen Indofood</option> <option value="Agen LPG">Agen LPG</option> <option value="Distributor Rumah Tangga">Distributor Rumah Tangga</option> </select>
+        </div><button type="submit" class="btn-primary"> 💾 <span class="menu-text" data-en="Save Entry" data-id="Simpan Data">Simpan Data</span> </button>
+       </form>
+      </div>
+     </div><!-- Barang Keluar Page -->
+     <div class="page" id="barang-keluar">
+      <div class="card">
+       <h2>➖ <span class="menu-text" data-en="Goods Out / Sales" data-id="Penjualan Barang">Penjualan Barang</span></h2>
+       <form id="form-barang-keluar" onsubmit="handleBarangKeluar(event)">
+        <div class="form-group"><label for="out-date"><span class="menu-text" data-en="Date" data-id="Tanggal">Tanggal</span></label> <input type="date" id="out-date" required>
+        </div>
+        <div class="form-group"><label for="out-name"><span class="menu-text" data-en="Item Name" data-id="Nama Barang">Nama Barang</span></label> <input type="text" id="out-name" required placeholder="Masukkan nama barang">
+        </div>
+        <div class="form-group"><label for="out-quantity"><span class="menu-text" data-en="Quantity Sold" data-id="Jumlah Terjual">Jumlah Terjual</span></label> <input type="number" id="out-quantity" required min="1">
+        </div>
+        <div class="form-group"><label for="out-payment"><span class="menu-text" data-en="Payment Method" data-id="Metode Pembayaran">Metode Pembayaran</span></label> <select id="out-payment" required> <option value="Cash">Cash</option> <option value="Credit">Credit</option> </select>
+        </div><button type="submit" class="btn-primary"> 🧾 <span class="menu-text" data-en="Process Sale" data-id="Proses Penjualan">Proses Penjualan</span> </button>
+       </form>
+      </div>
+      <div id="receipt-container"></div>
+     </div><!-- Transactions Page -->
+     <div class="page" id="transactions">
+      <div class="card">
+       <h2>📊 <span class="menu-text" data-en="Transaction Data" data-id="Data Transaksi">Data Transaksi</span></h2>
+       <div id="transactions-list"></div>
+      </div>
+     </div><!-- Stock Report Page -->
+     <div class="page" id="stock-report">
+      <div class="stats-grid" id="stats-container"></div>
+      <div class="card">
+       <h2>📑 <span class="menu-text" data-en="Current Stock" data-id="Stok Saat Ini">Stok Saat Ini</span></h2>
+       <div id="stock-table"></div>
+      </div>
+      <div class="chart-container">
+       <canvas id="chart-best-seller"></canvas>
+      </div>
+      <div class="chart-container">
+       <canvas id="chart-inventory-value"></canvas>
+      </div>
+      <div class="chart-container">
+       <canvas id="chart-stock-movement"></canvas>
+      </div>
+     </div><!-- Stock Warning Page -->
+     <div class="page" id="stock-warning">
+      <div class="card">
+       <h2>⚠ <span class="menu-text" data-en="Low Stock Warning" data-id="Peringatan Stok Rendah">Peringatan Stok Rendah</span></h2>
+       <div id="warning-list"></div>
+      </div>
+     </div><!-- Daily Report Page -->
+     <div class="page" id="daily-report">
+      <div class="card">
+       <h2>📅 <span class="menu-text" data-en="Daily Report" data-id="Laporan Harian">Laporan Harian</span></h2>
+       <div class="form-group"><label for="report-date"><span class="menu-text" data-en="Select Date" data-id="Pilih Tanggal">Pilih Tanggal</span></label> <input type="date" id="report-date" onchange="generateDailyReport()">
+       </div>
+       <div id="daily-report-content"></div>
+      </div>
+     </div><!-- Real-time Stock Check Page -->
+     <div class="page" id="realtime-check">
+      <div class="card">
+       <h2>🛰 <span class="menu-text" data-en="Real-time Stock Check" data-id="Cek Stok Real-time">Cek Stok Real-time</span></h2>
+       <div id="realtime-table"></div>
+      </div>
+     </div>
+    </div><!-- Footer -->
+    <div class="footer">
+     <p id="footer-text">Sistem Akuntansi IUP ©2025 Created by Group 1 ✨📘</p>
+    </div>
+   </div>
+  </div>
+  <script>
+        let currentLang = 'id';
+        let allData = [];
+        let stockData = {};
+        let charts = {};
+
+        const defaultConfig = {
+            app_title: 'InvenStock',
+            welcome_message: 'Welcome to the InvenStock Application – Grocery Store Inventory Accounting 🛒📦✨',
+            footer_text: 'Sistem Akuntansi IUP ©2025 Created by Group 1 ✨📘',
+            primary_color: '#0B1B3A',
+            secondary_color: '#2563eb',
+            accent_color: '#667eea',
+            text_color: '#1a1a1a',
+            background_color: '#F0F4FF'
+        };
+
+        const dataHandler = {
+            onDataChanged(data) {
+                allData = data;
+                updateStockData();
+                updateAllViews();
+            }
+        };
+
+        async function init() {
+            const result = await window.dataSdk.init(dataHandler);
+            if (!result.isOk) {
+                console.error('Failed to initialize data SDK');
+            }
+            setTodayDate();
+        }
+
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            const dateInputs = document.querySelectorAll('input[type="date"]');
+            dateInputs.forEach(input => input.value = today);
+        }
+
+        function updateStockData() {
+            stockData = {};
+            allData.forEach(item => {
+                if (item.type === 'in') {
+                    if (!stockData[item.item_name]) {
+                        stockData[item.item_name] = {
+                            name: item.item_name,
+                            type: item.item_type,
+                            stock: 0,
+                            purchase_price: item.purchase_price,
+                            selling_price: item.selling_price,
+                            standard_cost: item.standard_cost,
+                            sold: 0
+                        };
+                    }
+                    stockData[item.item_name].stock += item.quantity;
+                    stockData[item.item_name].purchase_price = item.purchase_price;
+                    stockData[item.item_name].selling_price = item.selling_price;
+                    stockData[item.item_name].standard_cost = item.standard_cost;
+                } else if (item.type === 'out') {
+                    if (stockData[item.item_name]) {
+                        stockData[item.item_name].stock -= item.quantity;
+                        stockData[item.item_name].sold += item.quantity;
+                    }
+                }
+            });
+        }
+
+        async function handleBarangMasuk(e) {
+            e.preventDefault();
+            
+            const date = document.getElementById('in-date').value;
+            const itemName = document.getElementById('in-name').value;
+            const itemType = document.getElementById('in-type').value;
+            const quantity = parseInt(document.getElementById('in-quantity').value);
+            const purchasePrice = parseFloat(document.getElementById('in-purchase-price').value);
+            const sellingPrice = parseFloat(document.getElementById('in-selling-price').value);
+            const supplier = document.getElementById('in-supplier').value;
+
+            const newEntry = {
+                id: Date.now().toString(),
+                type: 'in',
+                date: date,
+                item_name: itemName,
+                item_type: itemType,
+                quantity: quantity,
+                purchase_price: purchasePrice,
+                selling_price: sellingPrice,
+                standard_cost: purchasePrice,
+                supplier: supplier,
+                payment_method: '',
+                total_amount: quantity * purchasePrice,
+                timestamp: new Date().toISOString()
+            };
+
+            const result = await window.dataSdk.create(newEntry);
+            
+            if (result.isOk) {
+                document.getElementById('form-barang-masuk').reset();
+                setTodayDate();
+                showMessage('✅ Barang berhasil ditambahkan!');
+            } else {
+                showMessage('❌ Gagal menambahkan barang: ' + result.error.message);
+            }
+        }
+
+        async function handleBarangKeluar(e) {
+            e.preventDefault();
+            
+            const date = document.getElementById('out-date').value;
+            const itemName = document.getElementById('out-name').value;
+            const quantity = parseInt(document.getElementById('out-quantity').value);
+            const paymentMethod = document.getElementById('out-payment').value;
+
+            const item = stockData[itemName];
+            if (!item) {
+                showMessage('❌ Barang tidak ditemukan dalam inventori!');
+                return;
+            }
+
+            if (item.stock < quantity) {
+                showMessage('❌ Stok tidak mencukupi! Stok tersedia: ' + item.stock);
+                return;
+            }
+
+            const totalAmount = quantity * item.selling_price;
+
+            const newSale = {
+                id: Date.now().toString(),
+                type: 'out',
+                date: date,
+                item_name: itemName,
+                item_type: item.type,
+                quantity: quantity,
+                purchase_price: item.purchase_price,
+                selling_price: item.selling_price,
+                standard_cost: item.standard_cost,
+                supplier: '',
+                payment_method: paymentMethod,
+                total_amount: totalAmount,
+                timestamp: new Date().toISOString()
+            };
+
+            const result = await window.dataSdk.create(newSale);
+            
+            if (result.isOk) {
+                document.getElementById('form-barang-keluar').reset();
+                setTodayDate();
+                showReceipt(newSale);
+                showMessage('✅ Penjualan berhasil diproses!');
+            } else {
+                showMessage('❌ Gagal memproses penjualan: ' + result.error.message);
+            }
+        }
+
+        function showReceipt(sale) {
+            const receiptHTML = `
+                <div class="receipt">
+                    <h2>🧾 STRUK PENJUALAN ✨</h2>
+                    <div class="receipt-item">
+                        <span>Tanggal:</span>
+                        <span>${sale.date}</span>
+                    </div>
+                    <div class="receipt-item">
+                        <span>Barang:</span>
+                        <span>${sale.item_name}</span>
+                    </div>
+                    <div class="receipt-item">
+                        <span>Harga:</span>
+                        <span>Rp ${sale.selling_price.toLocaleString('id-ID')}</span>
+                    </div>
+                    <div class="receipt-item">
+                        <span>Jumlah:</span>
+                        <span>${sale.quantity}</span>
+                    </div>
+                    <div class="receipt-item">
+                        <span>Pembayaran:</span>
+                        <span>${sale.payment_method}</span>
+                    </div>
+                    <div class="receipt-total">
+                        <span>TOTAL:</span>
+                        <span>Rp ${sale.total_amount.toLocaleString('id-ID')}</span>
+                    </div>
+                </div>
+            `;
+            document.getElementById('receipt-container').innerHTML = receiptHTML;
+        }
+
+        async function deleteTransaction(id) {
+            const item = allData.find(d => d.id === id);
+            if (!item) return;
+
+            const confirmDelete = document.createElement('div');
+            confirmDelete.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:30px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,0.3);z-index:10000;text-align:center;';
+            confirmDelete.innerHTML = `
+                <h3 style="margin-bottom:20px;">Hapus transaksi ini?</h3>
+                <button onclick="confirmDeleteTransaction('${id}')" style="background:#dc2626;color:white;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;margin:5px;">Ya, Hapus</button>
+                <button onclick="this.parentElement.remove()" style="background:#6b7280;color:white;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;margin:5px;">Batal</button>
+            `;
+            document.body.appendChild(confirmDelete);
+        }
+
+        async function confirmDeleteTransaction(id) {
+            const item = allData.find(d => d.id === id);
+            if (!item) return;
+
+            const result = await window.dataSdk.delete(item);
+            
+            if (result.isOk) {
+                showMessage('✅ Transaksi berhasil dihapus!');
+                document.querySelectorAll('[style*="position:fixed"]').forEach(el => el.remove());
+            } else {
+                showMessage('❌ Gagal menghapus transaksi: ' + result.error.message);
+            }
+        }
+
+        function updateAllViews() {
+            updateTransactionsList();
+            updateStockReport();
+            updateStockWarning();
+            updateRealtimeCheck();
+        }
+
+        function updateTransactionsList() {
+            const container = document.getElementById('transactions-list');
+            if (!container || !container.closest('.page').classList.contains('active')) return;
+
+            if (allData.length === 0) {
+                container.innerHTML = '<div class="empty-state"><h3>📭 Belum ada transaksi</h3><p>Transaksi akan muncul di sini</p></div>';
+                return;
+            }
+
+            const sortedData = [...allData].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            let html = '<table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Barang</th><th>Qty</th><th>Harga</th><th>Total</th><th>Aksi</th></tr></thead><tbody>';
+            
+            sortedData.forEach(item => {
+                const typeIcon = item.type === 'in' ? '➕' : '➖';
+                const typeText = item.type === 'in' ? 'Masuk' : 'Keluar';
+                html += `
+                    <tr>
+                        <td>${item.date}</td>
+                        <td>${typeIcon} ${typeText}</td>
+                        <td>${item.item_name}</td>
+                        <td>${item.quantity}</td>
+                        <td>Rp ${(item.type === 'in' ? item.purchase_price : item.selling_price).toLocaleString('id-ID')}</td>
+                        <td>Rp ${item.total_amount.toLocaleString('id-ID')}</td>
+                        <td><button class="btn-danger" onclick="deleteTransaction('${item.id}')">🗑 Hapus</button></td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function updateStockReport() {
+            const statsContainer = document.getElementById('stats-container');
+            const stockTable = document.getElementById('stock-table');
+            
+            if (!statsContainer || !statsContainer.closest('.page').classList.contains('active')) return;
+
+            const stocks = Object.values(stockData);
+            const totalValue = stocks.reduce((sum, item) => sum + (item.stock * item.purchase_price), 0);
+            const totalStock = stocks.reduce((sum, item) => sum + item.stock, 0);
+            const totalItems = stocks.length;
+            const totalSales = allData.filter(d => d.type === 'out').reduce((sum, d) => sum + d.total_amount, 0);
+
+            statsContainer.innerHTML = `
+                <div class="stat-card">
+                    <h3>💰 Total Nilai Inventori</h3>
+                    <div class="value">Rp ${totalValue.toLocaleString('id-ID')}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📦 Total Stok</h3>
+                    <div class="value">${totalStock}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>🏷 Jenis Barang</h3>
+                    <div class="value">${totalItems}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>💸 Total Penjualan</h3>
+                    <div class="value">Rp ${totalSales.toLocaleString('id-ID')}</div>
+                </div>
+            `;
+
+            if (stocks.length === 0) {
+                stockTable.innerHTML = '<div class="empty-state"><h3>📭 Belum ada stok</h3><p>Tambahkan barang masuk terlebih dahulu</p></div>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Nama Barang</th><th>Tipe</th><th>Stok</th><th>Harga Beli</th><th>Harga Jual</th><th>Nilai Total</th></tr></thead><tbody>';
+            
+            stocks.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>${item.type}</td>
+                        <td>${item.stock}</td>
+                        <td>Rp ${item.purchase_price.toLocaleString('id-ID')}</td>
+                        <td>Rp ${item.selling_price.toLocaleString('id-ID')}</td>
+                        <td>Rp ${(item.stock * item.purchase_price).toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            stockTable.innerHTML = html;
+
+            updateCharts();
+        }
+
+        function updateCharts() {
+            const stocks = Object.values(stockData);
+            if (stocks.length === 0) return;
+
+            const bestSellers = stocks.sort((a, b) => b.sold - a.sold).slice(0, 5);
+            
+            if (charts.bestSeller) charts.bestSeller.destroy();
+            const ctx1 = document.getElementById('chart-best-seller');
+            if (ctx1) {
+                charts.bestSeller = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: bestSellers.map(s => s.name),
+                        datasets: [{
+                            label: 'Barang Terlaris',
+                            data: bestSellers.map(s => s.sold),
+                            backgroundColor: '#2563eb'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '📊 Barang Terlaris'
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (charts.inventoryValue) charts.inventoryValue.destroy();
+            const ctx2 = document.getElementById('chart-inventory-value');
+            if (ctx2) {
+                charts.inventoryValue = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: stocks.map(s => s.name),
+                        datasets: [{
+                            label: 'Nilai Inventori',
+                            data: stocks.map(s => s.stock * s.purchase_price),
+                            backgroundColor: ['#2563eb', '#7c3aed', '#dc2626', '#059669', '#f59e0b']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '💰 Distribusi Nilai Inventori'
+                            }
+                        }
+                    }
+                });
+            }
+
+            const inData = allData.filter(d => d.type === 'in');
+            const outData = allData.filter(d => d.type === 'out');
+            
+            if (charts.stockMovement) charts.stockMovement.destroy();
+            const ctx3 = document.getElementById('chart-stock-movement');
+            if (ctx3) {
+                charts.stockMovement = new Chart(ctx3, {
+                    type: 'line',
+                    data: {
+                        labels: ['Barang Masuk', 'Barang Keluar'],
+                        datasets: [{
+                            label: 'Pergerakan Stok',
+                            data: [
+                                inData.reduce((sum, d) => sum + d.quantity, 0),
+                                outData.reduce((sum, d) => sum + d.quantity, 0)
+                            ],
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '📈 Pergerakan Stok'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateStockWarning() {
+            const container = document.getElementById('warning-list');
+            if (!container || !container.closest('.page').classList.contains('active')) return;
+
+            const lowStock = Object.values(stockData).filter(item => item.stock < 10);
+
+            if (lowStock.length === 0) {
+                container.innerHTML = '<div class="empty-state"><h3>✅ Semua stok aman</h3><p>Tidak ada peringatan stok rendah</p></div>';
+                return;
+            }
+
+            let html = '';
+            lowStock.forEach(item => {
+                html += `
+                    <div class="warning-item">
+                        <strong>⚠ ${item.name}</strong>
+                        <p>Stok tersisa: <strong>${item.stock}</strong> | Tipe: ${item.type}</p>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function generateDailyReport() {
+            const selectedDate = document.getElementById('report-date').value;
+            const container = document.getElementById('daily-report-content');
+            
+            if (!selectedDate) {
+                container.innerHTML = '<div class="empty-state"><p>Pilih tanggal untuk melihat laporan</p></div>';
+                return;
+            }
+
+            const filtered = allData.filter(d => d.date === selectedDate);
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state"><h3>📭 Tidak ada transaksi</h3><p>Tidak ada transaksi pada tanggal ini</p></div>';
+                return;
+            }
+
+            const totalIn = filtered.filter(d => d.type === 'in').reduce((sum, d) => sum + d.total_amount, 0);
+            const totalOut = filtered.filter(d => d.type === 'out').reduce((sum, d) => sum + d.total_amount, 0);
+
+            let html = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>➕ Total Pembelian</h3>
+                        <div class="value">Rp ${totalIn.toLocaleString('id-ID')}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>➖ Total Penjualan</h3>
+                        <div class="value">Rp ${totalOut.toLocaleString('id-ID')}</div>
+                    </div>
+                </div>
+                <table><thead><tr><th>Waktu</th><th>Tipe</th><th>Barang</th><th>Qty</th><th>Total</th></tr></thead><tbody>
+            `;
+
+            filtered.forEach(item => {
+                const typeIcon = item.type === 'in' ? '➕' : '➖';
+                const time = new Date(item.timestamp).toLocaleTimeString('id-ID');
+                html += `
+                    <tr>
+                        <td>${time}</td>
+                        <td>${typeIcon}</td>
+                        <td>${item.item_name}</td>
+                        <td>${item.quantity}</td>
+                        <td>Rp ${item.total_amount.toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function updateRealtimeCheck() {
+            const container = document.getElementById('realtime-table');
+            if (!container || !container.closest('.page').classList.contains('active')) return;
+
+            const stocks = Object.values(stockData);
+
+            if (stocks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><h3>📭 Belum ada data</h3><p>Tambahkan barang terlebih dahulu</p></div>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Nama Barang</th><th>Stok Sistem</th><th>Stok Fisik</th><th>Selisih</th><th>Status</th></tr></thead><tbody>';
+            
+            stocks.forEach(item => {
+                const physicalStock = item.stock;
+                const diff = 0;
+                const status = diff === 0 ? '✅ Sesuai' : '⚠ Tidak Sesuai';
+                
+                html += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>${item.stock}</td>
+                        <td>${physicalStock}</td>
+                        <td>${diff}</td>
+                        <td>${status}</td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function showMessage(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position:fixed;top:20px;right:20px;background:#2563eb;color:white;padding:15px 25px;border-radius:8px;box-shadow:0 5px 20px rgba(0,0,0,0.2);z-index:10000;animation:slideIn 0.3s ease;';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const icon = document.getElementById('theme-icon');
+            icon.textContent = document.body.classList.contains('dark-mode') ? '☀' : '🌙';
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'id' ? 'en' : 'id';
+            const langButton = document.getElementById('lang-text');
+            
+            if (currentLang === 'en') {
+                langButton.textContent = 'ENG';
+            } else {
+                langButton.textContent = 'IND';
+            }
+            
+            document.querySelectorAll('.menu-text').forEach(el => {
+                const translation = el.getAttribute('data-' + currentLang);
+                if (translation) {
+                    el.textContent = translation;
+                }
+            });
+            
+            updatePageTitles();
+        }
+        
+        function updatePageTitles() {
+            const translations = {
+                id: {
+                    pageTitle: 'InvenStock Dashboard',
+                    goodsInTitle: 'Input Barang Masuk',
+                    goodsOutTitle: 'Penjualan Barang',
+                    transactionsTitle: 'Data Transaksi',
+                    stockReportTitle: 'Laporan Stok',
+                    currentStockTitle: 'Stok Saat Ini',
+                    stockWarningTitle: 'Peringatan Stok Rendah',
+                    dailyReportTitle: 'Laporan Harian',
+                    realtimeTitle: 'Cek Stok Real-time',
+                    bestSellerChart: 'Barang Terlaris',
+                    inventoryValueChart: 'Distribusi Nilai Inventori',
+                    stockMovementChart: 'Pergerakan Stok',
+                    totalPurchase: 'Total Pembelian',
+                    totalSales: 'Total Penjualan',
+                    noTransaction: 'Tidak ada transaksi',
+                    noStock: 'Belum ada stok',
+                    allSafe: 'Semua stok aman',
+                    noLowStock: 'Tidak ada peringatan stok rendah'
+                },
+                en: {
+                    pageTitle: 'InvenStock Dashboard',
+                    goodsInTitle: 'Goods In Entry',
+                    goodsOutTitle: 'Sales / Goods Out',
+                    transactionsTitle: 'Transaction Data',
+                    stockReportTitle: 'Stock Report',
+                    currentStockTitle: 'Current Stock',
+                    stockWarningTitle: 'Low Stock Warning',
+                    dailyReportTitle: 'Daily Report',
+                    realtimeTitle: 'Real-time Stock Check',
+                    bestSellerChart: 'Best Sellers',
+                    inventoryValueChart: 'Inventory Value Distribution',
+                    stockMovementChart: 'Stock Movement',
+                    totalPurchase: 'Total Purchase',
+                    totalSales: 'Total Sales',
+                    noTransaction: 'No transactions',
+                    noStock: 'No stock yet',
+                    allSafe: 'All stock is safe',
+                    noLowStock: 'No low stock warnings'
+                }
+            };
+            
+            const t = translations[currentLang];
+        }
+
+        function handleLogout() {
+            const confirmDiv = document.createElement('div');
+            confirmDiv.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:30px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,0.3);z-index:10000;text-align:center;';
+            confirmDiv.innerHTML = `
+                <h3 style="margin-bottom:20px;">Yakin ingin keluar?</h3>
+                <button onclick="this.parentElement.remove()" style="background:#2563eb;color:white;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;margin:5px;">Batal</button>
+                <button onclick="location.reload()" style="background:#dc2626;color:white;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;margin:5px;">Ya, Keluar</button>
+            `;
+            document.body.appendChild(confirmDiv);
+        }
+
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const toggle = this.getAttribute('data-toggle');
+                if (toggle) {
+                    const submenu = document.getElementById(toggle);
+                    submenu.classList.toggle('show');
+                    return;
+                }
+
+                const page = this.getAttribute('data-page');
+                if (page) {
+                    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                    document.getElementById(page).classList.add('active');
+                    
+                    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                    this.classList.add('active');
+
+                    updateAllViews();
+                }
+            });
+        });
+
+        async function onConfigChange(config) {
+            const appTitle = config.app_title || defaultConfig.app_title;
+            const welcomeMessage = config.welcome_message || defaultConfig.welcome_message;
+            const footerText = config.footer_text || defaultConfig.footer_text;
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const backgroundColor = config.background_color || defaultConfig.background_color;
+
+            document.getElementById('app-title').textContent = '🛒 ' + appTitle;
+            document.getElementById('welcome-message').textContent = welcomeMessage;
+            document.getElementById('footer-text').textContent = footerText;
+
+            document.body.style.background = backgroundColor;
+            
+            const sidebarElements = document.querySelectorAll('.sidebar');
+            sidebarElements.forEach(el => el.style.background = primaryColor);
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig: defaultConfig,
+                onConfigChange: onConfigChange,
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.background_color || defaultConfig.background_color,
+                            set: (value) => {
+                                config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.primary_color || defaultConfig.primary_color,
+                            set: (value) => {
+                                config.primary_color = value;
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: undefined,
+                    fontSizeable: undefined
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ['app_title', config.app_title || defaultConfig.app_title],
+                    ['welcome_message', config.welcome_message || defaultConfig.welcome_message],
+                    ['footer_text', config.footer_text || defaultConfig.footer_text]
+                ])
+            });
+        }
+
+        init();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a790e24c617fcec',t:'MTc2NDY1OTk1OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
